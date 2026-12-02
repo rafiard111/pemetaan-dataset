@@ -1472,6 +1472,17 @@
             .logout-form { display: none !important; }
         }
 
+    
+        /* RINGKASAN PEMETAAN KEWENANGAN */
+        .kew-panel { margin-top: 18px; }
+        .kew-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; padding: 0 20px 6px; }
+        .kew-stats .stat-card { box-shadow: none; background: #fafcfd; }
+        .kew-progress { padding: 8px 20px 18px; }
+        .kew-progress .mapping-progress { background: #e8edf0; }
+        .kew-note { margin-top: 9px; font-size: 10px; color: var(--muted); }
+        @media (max-width: 1000px) { .kew-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 650px) { .kew-stats { padding: 0 15px 6px; gap: 10px; } .kew-progress { padding: 8px 15px 15px; } }
+
     </style> 
 </head> 
  
@@ -1630,6 +1641,29 @@
             </a> 
  
  
+            {{-- PEMETAAN KEWENANGAN --}}
+
+            <a
+                href="{{ route('pemetaan-kewenangan.index') }}"
+                class="nav-link {{ request()->is('pemetaan-kewenangan*') ? 'active' : '' }}"
+            >
+
+                <svg viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+
+                    <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>
+                    <path d="m9 12 2 2 4-4"/>
+
+                </svg>
+
+                <span>
+                    Pemetaan Kewenangan
+                </span>
+
+            </a>
+
+
             {{-- ANALISIS DATA --}} 
  
             <a 
@@ -2451,6 +2485,127 @@
             </section> 
  
  
+            {{-- RINGKASAN PEMETAAN KEWENANGAN --}}
+            @php
+                $kewTotal = (int) $totalDataset;
+
+                $kewDipetakan = \Illuminate\Support\Facades\Schema::hasTable('dataset_pemetaan')
+                    ? \Illuminate\Support\Facades\DB::table('dataset_pemetaan')->distinct()->count('dataset_id')
+                    : 0;
+
+                $kewKhusus = \Illuminate\Support\Facades\Schema::hasTable('dataset_pejabat')
+                    ? \Illuminate\Support\Facades\DB::table('dataset_pejabat')
+                        ->where(function ($q) { $q->whereNotNull('nama')->orWhereNotNull('jabatan'); })
+                        ->distinct()->count('dataset_id')
+                    : 0;
+
+                $kewOpdTotal = 0;
+                $kewOpdTerisi = 0;
+                if (\Illuminate\Support\Facades\Schema::hasTable('opd_pejabat')) {
+                    $kewOpdTotal = \Illuminate\Support\Facades\DB::table('opd_pejabat')->where('peran', 'penandatangan')->count();
+                    $kewOpdTerisi = \Illuminate\Support\Facades\DB::table('opd_pejabat')->where('peran', 'penandatangan')
+                        ->whereNotNull('nama')->where('nama', '<>', '')->count();
+                }
+
+                $kewTanpaOpd = \Illuminate\Support\Facades\DB::table('datasets')->whereNull('opd_id')->count();
+                $kewPersen = $kewTotal > 0 ? round($kewDipetakan / $kewTotal * 100, 1) : 0;
+            @endphp
+
+            <section class="panel kew-panel">
+
+                <div class="panel-header">
+                    <div>
+                        <h2 class="panel-title">Pemetaan Kewenangan Dataset</h2>
+                        <p class="panel-description">
+                            Pemilik, penandatangan, pengelola, dan OPD pendukung untuk setiap dataset.
+                        </p>
+                    </div>
+
+                    <a href="{{ route('pemetaan-kewenangan.index') }}" class="panel-badge">
+                        Buka Pemetaan Kewenangan →
+                    </a>
+                </div>
+
+                <div class="kew-stats">
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-label">Dipetakan Otomatis</div>
+                            <div class="stat-icon icon-blue">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>
+                                    <path d="m9 12 2 2 4-4"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="stat-number">{{ number_format($kewDipetakan, 0, ',', '.') }}</div>
+                        <div class="stat-footer">
+                            <span class="stat-pill pill-blue">{{ $kewPersen }}%</span> dari {{ number_format($kewTotal, 0, ',', '.') }} dataset
+                        </div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-label">Pejabat Khusus</div>
+                            <div class="stat-icon icon-green">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="8" r="4"/>
+                                    <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="stat-number">{{ number_format($kewKhusus, 0, ',', '.') }}</div>
+                        <div class="stat-footer">Dataset dengan pejabat diatur khusus</div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-label">Penandatangan OPD</div>
+                            <div class="stat-icon icon-purple">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <path d="M14 2v6h6M8 15c1.5-2 2.5 1 4 0s2 .5 3-.5"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="stat-number">{{ $kewOpdTerisi }}<span style="font-size:15px; font-weight:600; color:#667085"> / {{ $kewOpdTotal }}</span></div>
+                        <div class="stat-footer">OPD yang namanya sudah diisi</div>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <div class="stat-label">Dataset Tanpa OPD</div>
+                            <div class="stat-icon icon-orange">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="9"/>
+                                    <path d="M12 8v5M12 16.5h.01"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="stat-number">{{ number_format($kewTanpaOpd, 0, ',', '.') }}</div>
+                        <div class="stat-footer">
+                            @if ($kewTanpaOpd > 0)
+                                <span class="stat-pill pill-orange">Perlu ditinjau</span>
+                            @else
+                                <span class="stat-pill pill-green">Semua terisi</span>
+                            @endif
+                        </div>
+                    </article>
+
+                </div>
+
+                <div class="kew-progress">
+                    <div class="mapping-progress">
+                        <div class="mapping-progress-done" style="width: {{ min(100, max(0, (float) $kewPersen)) }}%"></div>
+                    </div>
+                    <div class="kew-note">
+                        {{ $kewPersen }}% dataset sudah dipetakan otomatis. Buka detail dataset lalu klik "Jalankan Pemetaan Otomatis" untuk memetakan sisanya.
+                    </div>
+                </div>
+
+            </section>
+
+
             <footer class="footer"> 
  
                 <span> 

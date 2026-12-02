@@ -1,41 +1,46 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
+
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatasetController;
 use App\Http\Controllers\PemetaanController;
 use App\Http\Controllers\AnalisisController;
 use App\Http\Controllers\PenggunaanDatasetController;
+use App\Http\Controllers\KewenanganOpdController;
+use App\Http\Controllers\PemetaanKewenanganController;
+use App\Http\Controllers\PemetaanOtomatisController;
 
 /*
 |--------------------------------------------------------------------------
-| AUTENTIKASI
+| Route untuk pengguna yang belum login
 |--------------------------------------------------------------------------
 */
 
-// Halaman login hanya untuk pengguna yang belum login.
 Route::middleware('guest')->group(function () {
 
     Route::get('/login', [LoginController::class, 'showLoginForm'])
         ->name('login');
 
     Route::post('/login', [LoginController::class, 'login'])
-        ->middleware('throttle:5,1')
         ->name('login.process');
 
 });
 
-// Logout hanya bisa dilakukan setelah login.
+/*
+|--------------------------------------------------------------------------
+| Logout
+|--------------------------------------------------------------------------
+*/
+
 Route::post('/logout', [LoginController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-
 /*
 |--------------------------------------------------------------------------
-| HALAMAN INTERNAL - WAJIB LOGIN
+| Route yang membutuhkan login
 |--------------------------------------------------------------------------
 */
 
@@ -43,7 +48,7 @@ Route::middleware('auth')->group(function () {
 
     /*
     |--------------------------------------------------------------------------
-    | HALAMAN UTAMA
+    | Dashboard
     |--------------------------------------------------------------------------
     */
 
@@ -51,20 +56,12 @@ Route::middleware('auth')->group(function () {
         return redirect()->route('dashboard');
     });
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | DASHBOARD
-    |--------------------------------------------------------------------------
-    */
-
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
 
-
     /*
     |--------------------------------------------------------------------------
-    | DATASET
+    | Dataset
     |--------------------------------------------------------------------------
     */
 
@@ -74,50 +71,83 @@ Route::middleware('auth')->group(function () {
     Route::post('/dataset/import', [DatasetController::class, 'import'])
         ->name('dataset.import');
 
+    // Tombol klasifikasi di halaman dataset
     Route::post('/dataset/classify', [DatasetController::class, 'classify'])
         ->name('dataset.classify');
 
-    Route::get('/dataset/belum-terklasifikasi', [DatasetController::class, 'belumTerklasifikasi'])
-        ->name('dataset.belum-terklasifikasi');
+    // Nama/URL lama, diarahkan ke method yang sama agar view lama tetap jalan
+    Route::post('/dataset/klasifikasi', [DatasetController::class, 'classify'])
+        ->name('dataset.klasifikasi');
 
+    Route::get(
+        '/dataset/belum-terklasifikasi',
+        [DatasetController::class, 'belumTerklasifikasi']
+    )->name('dataset.belum-terklasifikasi');
 
     /*
     |--------------------------------------------------------------------------
-    | PEMETAAN DATA
+    | Pemetaan Dataset
     |--------------------------------------------------------------------------
     */
 
     Route::get('/pemetaan', [PemetaanController::class, 'index'])
         ->name('pemetaan.index');
 
-
     /*
     |--------------------------------------------------------------------------
-    | ANALISIS DATA
+    | Analisis
     |--------------------------------------------------------------------------
     */
 
     Route::get('/analisis', [AnalisisController::class, 'index'])
         ->name('analisis.index');
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | ANALISIS KETERKAITAN DATASET ANTAR-OPD
-    |--------------------------------------------------------------------------
-    */
-
-    Route::get('/analisis/penggunaan-dataset', [PenggunaanDatasetController::class, 'index'])
-        ->name('analisis.penggunaan-dataset');
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | DOWNLOAD HASIL ANALISIS
-    |--------------------------------------------------------------------------
-    */
+    Route::get(
+        '/analisis/penggunaan-dataset',
+        [PenggunaanDatasetController::class, 'index']
+    )->name('analisis.penggunaan-dataset');
 
     Route::get('/analisis/export', [AnalisisController::class, 'export'])
         ->name('analisis.export');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Kewenangan OPD (modul lama)
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get('/kewenangan-opd', [KewenanganOpdController::class, 'index'])
+        ->name('kewenangan-opd.index');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pemetaan Kewenangan dan Pemanfaatan Dataset
+    |--------------------------------------------------------------------------
+    */
+
+    Route::prefix('pemetaan-kewenangan')
+        ->name('pemetaan-kewenangan.')
+        ->group(function () {
+
+            // Daftar dataset
+            Route::get('/', [PemetaanKewenanganController::class, 'index'])
+                ->name('index');
+
+            // Detail pemetaan satu dataset
+            Route::get('/{id}', [PemetaanKewenanganController::class, 'show'])
+                ->whereNumber('id')
+                ->name('show');
+
+            // Simpan pejabat khusus per dataset
+            Route::post('/{id}/pejabat', [PemetaanKewenanganController::class, 'simpanPejabat'])
+                ->whereNumber('id')
+                ->name('pejabat.simpan');
+
+            // Jalankan pemetaan otomatis
+            Route::post('/{id}/jalankan-otomatis', [PemetaanOtomatisController::class, 'jalankan'])
+                ->whereNumber('id')
+                ->name('jalankan-otomatis');
+
+        });
 
 });

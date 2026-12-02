@@ -204,7 +204,7 @@ class AnalisisController extends Controller
                     MIN(TRIM(nama_data_sumber)) AS nama_data_sumber,
                     COUNT(*) AS jumlah_catatan,
                     COUNT(DISTINCT {$opdTerkaitValid}) AS jumlah_opd_terkait,
-                    GROUP_CONCAT(DISTINCT nama_opd_terkait ORDER BY nama_opd_terkait SEPARATOR ' | ') AS daftar_opd_terkait,
+                    GROUP_CONCAT(DISTINCT {$opdTerkaitValid} ORDER BY nama_opd_terkait SEPARATOR ' | ') AS daftar_opd_terkait,
                     GROUP_CONCAT(DISTINCT nama_opd_pemilik ORDER BY nama_opd_pemilik SEPARATOR ' | ') AS daftar_opd_pemilik,
                     GROUP_CONCAT(DISTINCT dasar_relasi ORDER BY dasar_relasi SEPARATOR ' | ') AS dasar_relasi
                 ")

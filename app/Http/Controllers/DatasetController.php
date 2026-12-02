@@ -125,14 +125,21 @@ class DatasetController extends Controller
             /**
              * Cari baris header.
              *
-             * Header biasanya berada pada baris yang
-             * memiliki teks "Nama Statistik".
+             * [PERBAIKAN] Mendukung dua format:
+             * 1. Format lama: ada kolom "Nama Statistik" / "Nama Data Sektoral".
+             * 2. Template Excel Pemkot: ada kolom "Indikator" dan "Nama Data".
              */
             $headerIndex = null;
+            $headerMap = [];
+            $formatExcelPemkot = false;
 
             foreach ($rows as $index => $row) {
-                $teksBaris = implode(' ', $row);
+                $teksBaris = implode(' ', array_map(
+                    fn($v) => (string) $v,
+                    $row
+                ));
 
+                // Format lama.
                 if (
                     stripos($teksBaris, 'Nama Statistik') !== false ||
                     stripos($teksBaris, 'Nama Data Sektoral') !== false
@@ -140,12 +147,33 @@ class DatasetController extends Controller
                     $headerIndex = $index;
                     break;
                 }
+
+                // Template Excel Pemkot.
+                $mapSementara = [];
+
+                foreach ($row as $kolomIndex => $judul) {
+                    $judulNormal = $this->normalisasiHeader((string) $judul);
+
+                    if ($judulNormal !== '' && !isset($mapSementara[$judulNormal])) {
+                        $mapSementara[$judulNormal] = $kolomIndex;
+                    }
+                }
+
+                if (
+                    isset($mapSementara['indikator']) &&
+                    isset($mapSementara['namadata'])
+                ) {
+                    $headerIndex = $index;
+                    $headerMap = $mapSementara;
+                    $formatExcelPemkot = true;
+                    break;
+                }
             }
 
             if ($headerIndex === null) {
                 return back()->with(
                     'error',
-                    'Header dataset tidak ditemukan. Pastikan ada kolom Nama Statistik atau Nama Data Sektoral.'
+                    'Header dataset tidak ditemukan. Pastikan ada kolom Nama Statistik/Nama Data Sektoral, atau Indikator dan Nama Data.'
                 );
             }
 
@@ -194,6 +222,13 @@ class DatasetController extends Controller
 
                 if ($isiBaris === '') {
                     continue;
+                }
+
+                // [PERBAIKAN] Baris template Excel Pemkot disusun ulang
+                // ke urutan kolom format lama, sehingga proses di bawah
+                // (duplikat, relasi, klasifikasi) tetap sama.
+                if ($formatExcelPemkot) {
+                    $row = $this->susunUlangBarisExcel($row, $headerMap);
                 }
 
                 $namaStatistik = $this->nilaiKolom($row, 1);
@@ -377,6 +412,91 @@ class DatasetController extends Controller
     }
 
     /**
+     * [PERBAIKAN] Normalisasi teks header agar variasi spasi, baris baru,
+     * tanda baca, dan huruf besar-kecil tidak memengaruhi pencarian.
+     */
+    private function normalisasiHeader(string $header): string
+    {
+        $header = Str::lower(trim($header));
+
+        return (string) preg_replace('/[^a-z0-9]+/u', '', $header);
+    }
+
+    /**
+     * [PERBAIKAN] Mengambil nilai berdasarkan nama header Excel.
+     * Mendukung header panjang yang berisi keterangan tambahan,
+     * misalnya "Jenis Data (1. ...)".
+     */
+    private function nilaiHeader(
+        array $row,
+        array $headerMap,
+        array $aliases
+    ): ?string {
+        foreach ($aliases as $alias) {
+            $aliasNormal = $this->normalisasiHeader($alias);
+
+            if (isset($headerMap[$aliasNormal])) {
+                return $this->nilaiKolom(
+                    $row,
+                    (int) $headerMap[$aliasNormal]
+                );
+            }
+
+            foreach ($headerMap as $headerNormal => $index) {
+                if (Str::startsWith($headerNormal, $aliasNormal)) {
+                    return $this->nilaiKolom($row, (int) $index);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * [PERBAIKAN] Menyusun ulang satu baris template Excel Pemkot
+     * ke urutan indeks format CSV lama (1 = Nama Statistik,
+     * 2 = Nama Data Sektoral, ... 25 = Catatan).
+     */
+    private function susunUlangBarisExcel(array $row, array $headerMap): array
+    {
+        $peta = [
+            1  => ['indikator'],                 // nama_statistik
+            2  => ['namadata'],                  // nama_data_sektoral
+            3  => ['urusanpemerintahan'],        // urusan
+            4  => ['produsendata'],              // bidang
+            5  => ['prosesbisnisterkait'],       // program
+            6  => ['layananterkait'],            // kegiatan
+            7  => ['elemenindikator'],           // sub_kegiatan
+            8  => ['prosesbisnisterkait'],       // proses_bisnis
+            9  => ['namadata'],                  // deskripsi_data
+            10 => ['indikator'],                 // tujuan_pengumpulan_data
+            11 => ['kelompokdata'],              // kategori_data
+            12 => ['jenisdata'],                 // jenis_data
+            13 => ['namaatributdatawarehouse'],  // nama_atribut_data
+            14 => ['formatdata'],                // format_data_saat_ini
+            15 => ['periodikdata'],              // frekuensi_update
+            16 => ['aplikasiterkait'],           // aplikasi_yang_digunakan
+            17 => ['interoperabilitasdata'],     // status_aplikasi
+            18 => ['detailinteroperabilitas'],   // ketersediaan_api_integrasi
+            19 => ['instansipendukung'],         // integrasi_dengan
+            20 => ['detailinteroperabilitas'],   // potensi_integrasi
+            21 => [],                            // kendala_pengelolaan_data
+            22 => [],                            // kebutuhan_opd
+            23 => ['layananterkait'],            // digunakan_untuk
+            24 => ['prioritasdata'],             // data_sudah_tersedia
+            25 => ['sifatdata', 'jadwalrilis'],  // catatan
+        ];
+
+        $hasil = [0 => null];
+
+        foreach ($peta as $indeks => $aliases) {
+            $hasil[$indeks] = $this->nilaiHeader($row, $headerMap, $aliases);
+        }
+
+        return $hasil;
+    }
+
+    /**
      * Normalisasi nama untuk mencegah impor pasangan dataset yang sama.
      */
     private function normalisasiNamaDataset(?string $nama): string
@@ -449,13 +569,13 @@ class DatasetController extends Controller
         // [OPTIMASI] Cek kolom timestamp sekali saja, bukan per insert.
         $punyaCreatedAt = Schema::hasColumn($tabel, 'created_at');
         $punyaUpdatedAt = Schema::hasColumn($tabel, 'updated_at');
-
+    
         $kolomRelasi = [
-            'integrasi_dengan' => 'Kolom integrasi_dengan',
-            'potensi_integrasi' => 'Kolom potensi_integrasi',
-            'kebutuhan_opd' => 'Kolom kebutuhan_opd',
-            'digunakan_untuk' => 'Kolom digunakan_untuk',
-        ];
+    'integrasi_dengan' => 'Instansi Pendukung',
+    'potensi_integrasi' => 'Detail Interoperabilitas',
+    'kebutuhan_opd' => 'Kebutuhan OPD',
+    'digunakan_untuk' => 'Layanan Terkait',
+    ];
 
         $daftarOpd = Opd::orderBy('nama_opd')->get();
         $jumlahBaru = 0;
@@ -598,9 +718,18 @@ class DatasetController extends Controller
                 $calonOpd->nama_opd
             );
 
+            // Singkatan diambil dari kolom opd.singkatan (boleh kosong).
+            // Dengan ini, OPD baru cukup diisi singkatannya di database,
+            // tanpa perlu menambah alias di kode.
+            $singkatanNormal = $this->normalisasiNamaDataset(
+                $calonOpd->singkatan ?? ''
+            );
+
             if (
-                $namaNormal !== '' &&
-                $this->teksMemuatFrasa($teksNormal, $namaNormal)
+                ($namaNormal !== '' &&
+                    $this->teksMemuatFrasa($teksNormal, $namaNormal)) ||
+                ($singkatanNormal !== '' &&
+                    $this->teksMemuatFrasa($teksNormal, $singkatanNormal))
             ) {
                 $hasil->push($calonOpd);
             }
