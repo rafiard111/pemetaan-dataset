@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -935,7 +934,6 @@
                             <th>Sektor</th>
                             <th>Status Klasifikasi</th>
                             <th>Status Pemetaan</th>
-                            <th>Skor</th>
                         </tr>
                     </thead>
 
@@ -999,16 +997,12 @@
                                     @endif
                                 </td>
 
-                                <td>
-                                    {{ $dataset->skor_klasifikasi ?? '-' }}
-                                </td>
-
                             </tr>
 
                         @empty
 
                             <tr>
-                                <td colspan="7" class="empty">
+                                <td colspan="6" class="empty">
                                     <strong>Belum ada dataset yang diimport.</strong>
                                     Import file CSV, TXT, XLS, atau XLSX untuk mulai mengelola dataset.
                                 </td>
@@ -1017,7 +1011,7 @@
                         @endforelse
 
                         <tr id="searchEmptyRow" style="display:none;">
-                            <td colspan="7" class="empty">
+                            <td colspan="6" class="empty">
                                 <strong>Dataset tidak ditemukan</strong>
                                 Coba kata kunci lain, misalnya nama OPD atau sektor.
                             </td>

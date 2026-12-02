@@ -39,22 +39,38 @@ class PemetaanController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | RINGKASAN RELASI ANTAR-OPD DARI TABEL SUMBER
+        | QUERY DASAR RELASI ANTAR-OPD
+        | Menyembunyikan OPD terkait yang belum teridentifikasi
         |--------------------------------------------------------------------------
         */
 
-        $totalRelasi = DB::table('relasi_pendukung_sumber')
-            ->count();
+        $queryDasar = function () {
+            return DB::table('relasi_pendukung_sumber')
+                ->whereNotNull('nama_opd_terkait')
+                ->where('nama_opd_terkait', '!=', '')
+                ->whereRaw(
+                    "LOWER(TRIM(nama_opd_terkait)) != ?",
+                    ['belum teridentifikasi']
+                );
+        };
 
-        $totalOpdPemilik = DB::table('relasi_pendukung_sumber')
+        /*
+        |--------------------------------------------------------------------------
+        | RINGKASAN RELASI ANTAR-OPD
+        |--------------------------------------------------------------------------
+        */
+
+        $totalRelasi = $queryDasar()->count();
+
+        $totalOpdPemilik = $queryDasar()
             ->distinct()
             ->count('kode_opd_pemilik_sumber');
 
-        $totalOpdTerkait = DB::table('relasi_pendukung_sumber')
+        $totalOpdTerkait = $queryDasar()
             ->distinct()
             ->count('kode_opd_terkait_sumber');
 
-        $totalPasanganOpd = DB::table('relasi_pendukung_sumber')
+        $totalPasanganOpd = $queryDasar()
             ->select(
                 'kode_opd_pemilik_sumber',
                 'kode_opd_terkait_sumber'
@@ -69,7 +85,7 @@ class PemetaanController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $topPemilik = DB::table('relasi_pendukung_sumber')
+        $topPemilik = $queryDasar()
             ->select(
                 'kode_opd_pemilik_sumber',
                 'nama_opd_pemilik',
@@ -89,7 +105,7 @@ class PemetaanController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $topTerkait = DB::table('relasi_pendukung_sumber')
+        $topTerkait = $queryDasar()
             ->select(
                 'kode_opd_terkait_sumber',
                 'nama_opd_terkait',
@@ -109,7 +125,7 @@ class PemetaanController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $topPasangan = DB::table('relasi_pendukung_sumber')
+        $topPasangan = $queryDasar()
             ->select(
                 'kode_opd_pemilik_sumber',
                 'nama_opd_pemilik',
@@ -135,7 +151,7 @@ class PemetaanController extends Controller
 
         $kataKunci = trim((string) $request->query('q', ''));
 
-        $queryRelasi = DB::table('relasi_pendukung_sumber');
+        $queryRelasi = $queryDasar();
 
         if ($kataKunci !== '') {
             $queryRelasi->where(function ($query) use ($kataKunci) {
@@ -172,6 +188,12 @@ class PemetaanController extends Controller
             ->orderBy('nama_opd_terkait')
             ->paginate(25)
             ->withQueryString();
+
+        /*
+        |--------------------------------------------------------------------------
+        | TAMPILKAN HALAMAN
+        |--------------------------------------------------------------------------
+        */
 
         return view('pemetaan.index', compact(
             'opds',

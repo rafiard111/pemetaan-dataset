@@ -8,6 +8,7 @@ use App\Models\Sektor;
 use App\Models\AturanKlasifikasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -569,13 +570,13 @@ class DatasetController extends Controller
         // [OPTIMASI] Cek kolom timestamp sekali saja, bukan per insert.
         $punyaCreatedAt = Schema::hasColumn($tabel, 'created_at');
         $punyaUpdatedAt = Schema::hasColumn($tabel, 'updated_at');
-    
+
         $kolomRelasi = [
-    'integrasi_dengan' => 'Instansi Pendukung',
-    'potensi_integrasi' => 'Detail Interoperabilitas',
-    'kebutuhan_opd' => 'Kebutuhan OPD',
-    'digunakan_untuk' => 'Layanan Terkait',
-    ];
+            'integrasi_dengan' => 'Instansi Pendukung',
+            'potensi_integrasi' => 'Detail Interoperabilitas',
+            'kebutuhan_opd' => 'Kebutuhan OPD',
+            'digunakan_untuk' => 'Layanan Terkait',
+        ];
 
         $daftarOpd = Opd::orderBy('nama_opd')->get();
         $jumlahBaru = 0;
@@ -906,6 +907,9 @@ class DatasetController extends Controller
      * dan tidak mengisi kode OPD resmi jika kode di master masih NULL.
      * Jika satu teks menyebut beberapa OPD, baris tambahan dibuat
      * untuk target lain dengan pemeriksaan duplikat.
+     *
+     * [OPTIMASI] Hanya baris yang masih "Belum teridentifikasi" yang
+     * diproses, agar tidak mengulang seluruh tabel setiap kali dipanggil.
      */
     private function remapRelasiPendukungMassal(): int
     {
@@ -939,6 +943,7 @@ class DatasetController extends Controller
         $jumlahBerubah = 0;
 
         DB::table($tabel)
+            ->where('nama_opd_terkait', 'Belum teridentifikasi')
             ->orderBy('id')
             ->chunkById(200, function ($barisRelasi) use (
                 $tabel,
@@ -1361,20 +1366,29 @@ class DatasetController extends Controller
 
     /**
      * Menjalankan klasifikasi seluruh dataset.
+     *
+     * Klasifikasi dijalankan lebih dulu karena hasilnya disimpan per batch,
+     * sehingga tetap tersimpan walau langkah remap relasi memakan waktu.
+     * Waktu tiap langkah dicatat ke log untuk membantu diagnosis.
      */
     public function classify()
     {
-        // [OPTIMASI] Pengaman untuk data besar.
         set_time_limit(300);
 
-        // [OPTIMASI] Remap + klasifikasi dalam satu transaksi
-        // agar update tidak di-commit satu per satu.
-        [$jumlahRelasiDipetakan, $jumlah] = DB::transaction(function () {
-            return [
-                $this->remapRelasiPendukungMassal(),
-                $this->jalankanKlasifikasi(),
-            ];
-        });
+        $mulai = microtime(true);
+
+        $jumlah = $this->jalankanKlasifikasi();
+        $tKlasifikasi = microtime(true);
+
+        $jumlahRelasiDipetakan = $this->remapRelasiPendukungMassal();
+        $tRemap = microtime(true);
+
+        Log::info('Klasifikasi selesai', [
+            'klasifikasi_detik' => round($tKlasifikasi - $mulai, 2),
+            'remap_detik' => round($tRemap - $tKlasifikasi, 2),
+            'dataset_terklasifikasi' => $jumlah,
+            'relasi_dipetakan' => $jumlahRelasiDipetakan,
+        ]);
 
         return redirect('/dataset')->with(
             'success',
