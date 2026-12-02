@@ -19,7 +19,9 @@
             --page: #f2f6fb;
         }
 
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
 
         body {
             margin: 0;
@@ -61,7 +63,8 @@
                     rgba(10,30,56,.62) 52%,
                     rgba(10,30,56,.30) 100%
                 ),
-                url('{{ asset('images/ilustrasi-login.jpeg') }}') center center / cover no-repeat;
+                url('{{ asset('images/ilustrasi-login.jpeg') }}')
+                center center / cover no-repeat;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -78,6 +81,7 @@
                 opacity: 0;
                 transform: translateY(18px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -93,11 +97,25 @@
             animation: fadeInUp .8s ease-out forwards;
         }
 
-        .eyebrow { animation-delay: .15s; }
-        .brand-panel h1 { animation-delay: .35s; }
-        .gold-line { animation-delay: .55s; }
-        .brand-panel p { animation-delay: .75s; }
-        .brand-footer { animation-delay: .95s; }
+        .eyebrow {
+            animation-delay: .15s;
+        }
+
+        .brand-panel h1 {
+            animation-delay: .35s;
+        }
+
+        .gold-line {
+            animation-delay: .55s;
+        }
+
+        .brand-panel p {
+            animation-delay: .75s;
+        }
+
+        .brand-footer {
+            animation-delay: .95s;
+        }
 
         .form-panel {
             padding: 58px clamp(28px,5vw,62px);
@@ -163,7 +181,9 @@
             backdrop-filter: blur(5px);
         }
 
-        .form-heading { margin-bottom: 34px; }
+        .form-heading {
+            margin-bottom: 34px;
+        }
 
         .form-heading .mini-label {
             color: var(--blue);
@@ -208,7 +228,9 @@
             border: 1px solid #c8efd8;
         }
 
-        .field { margin-bottom: 20px; }
+        .field {
+            margin-bottom: 20px;
+        }
 
         .field label {
             display: block;
@@ -218,7 +240,9 @@
             font-weight: 700;
         }
 
-        .input-wrap { position: relative; }
+        .input-wrap {
+            position: relative;
+        }
 
         .field input {
             width: 100%;
@@ -239,7 +263,9 @@
             box-shadow: 0 0 0 4px rgba(23,105,170,.10);
         }
 
-        .field input::placeholder { color: #a5b1c0; }
+        .field input::placeholder {
+            color: #a5b1c0;
+        }
 
         .password-input {
             padding-right: 55px !important;
@@ -324,7 +350,30 @@
             filter: brightness(1.06);
         }
 
-        .submit-btn:active { transform: translateY(0); }
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        /* LINK DAFTAR AKUN BARU */
+        .register-link {
+            margin-top: 22px;
+            text-align: center;
+            color: #718096;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .register-link a {
+            color: var(--blue);
+            font-weight: 800;
+            text-decoration: none;
+            transition: .2s ease;
+        }
+
+        .register-link a:hover {
+            color: var(--navy);
+            text-decoration: underline;
+        }
 
         .security-note {
             display: flex;
@@ -342,7 +391,9 @@
         }
 
         @media (max-width: 760px) {
-            body { padding: 14px; }
+            body {
+                padding: 14px;
+            }
 
             .login-shell {
                 max-width: 520px;
@@ -362,19 +413,44 @@
                 margin-bottom: 8px;
             }
 
-            .brand-panel p { font-size: 12px; }
-            .brand-panel .gold-line { margin: 16px 0; }
-            .brand-footer { display: none; }
+            .brand-panel p {
+                font-size: 12px;
+            }
 
-            .form-panel { padding: 34px 28px 38px; }
-            .form-heading { margin-bottom: 25px; }
-            .form-heading h2 { font-size: 25px; }
+            .brand-panel .gold-line {
+                margin: 16px 0;
+            }
+
+            .brand-footer {
+                display: none;
+            }
+
+            .form-panel {
+                padding: 34px 28px 38px;
+            }
+
+            .form-heading {
+                margin-bottom: 25px;
+            }
+
+            .form-heading h2 {
+                font-size: 25px;
+            }
         }
 
         @media (max-width: 380px) {
-            body { padding: 8px; }
-            .brand-panel { padding: 22px; min-height: 270px; }
-            .form-panel { padding: 28px 20px; }
+            body {
+                padding: 8px;
+            }
+
+            .brand-panel {
+                padding: 22px;
+                min-height: 270px;
+            }
+
+            .form-panel {
+                padding: 28px 20px;
+            }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -413,7 +489,7 @@
             <div class="form-heading">
                 <div class="mini-label">Selamat datang kembali</div>
                 <h2>Masuk ke Sistem</h2>
-                <p>Gunakan akun yang telah didaftarkan oleh administrator.</p>
+                <p>Gunakan akun yang telah terdaftar untuk masuk ke sistem.</p>
             </div>
 
             @if (session('status'))
@@ -435,6 +511,7 @@
 
                 <div class="field">
                     <label for="email">Alamat Email</label>
+
                     <input
                         id="email"
                         type="email"
@@ -469,16 +546,17 @@
                             aria-pressed="false"
                             title="Tampilkan password"
                         >
-                            <!-- Ikon mata -->
-                            <svg id="eyeIcon"
-                                 xmlns="http://www.w3.org/2000/svg"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="1.8"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round"
-                                 aria-hidden="true">
+                            <svg
+                                id="eyeIcon"
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.8"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
                                 <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
                                 <circle cx="12" cy="12" r="3"/>
                             </svg>
@@ -497,6 +575,12 @@
                     Masuk ke Dashboard
                 </button>
             </form>
+
+            <!-- LINK DAFTAR AKUN BARU -->
+            <div class="register-link">
+                Belum punya akun?
+                <a href="{{ route('register') }}">Daftar sekarang</a>
+            </div>
 
             <div class="security-note">
                 <span>●</span>
@@ -538,7 +622,8 @@
                     isPassword ? 'Sembunyikan password' : 'Tampilkan password'
                 );
 
-                this.setAttribute('title',
+                this.setAttribute(
+                    'title',
                     isPassword ? 'Sembunyikan password' : 'Tampilkan password'
                 );
 

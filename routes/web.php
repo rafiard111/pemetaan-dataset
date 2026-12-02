@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -20,11 +21,31 @@ use App\Http\Controllers\PemetaanOtomatisController;
 
 Route::middleware('guest')->group(function () {
 
+    /*
+    |--------------------------------------------------------------------------
+    | Login
+    |--------------------------------------------------------------------------
+    */
+
     Route::get('/login', [LoginController::class, 'showLoginForm'])
         ->name('login');
 
     Route::post('/login', [LoginController::class, 'login'])
         ->name('login.process');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Registrasi Akun Baru
+    |--------------------------------------------------------------------------
+    */
+
+    // Menampilkan halaman daftar akun
+    Route::get('/register', [LoginController::class, 'showRegistrationForm'])
+        ->name('register');
+
+    // Memproses pendaftaran akun
+    Route::post('/register', [LoginController::class, 'register'])
+        ->name('register.store');
 
 });
 
@@ -75,7 +96,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/dataset/classify', [DatasetController::class, 'classify'])
         ->name('dataset.classify');
 
-    // Nama/URL lama, diarahkan ke method yang sama agar view lama tetap jalan
+    // Nama/URL lama agar view lama tetap berjalan
     Route::post('/dataset/klasifikasi', [DatasetController::class, 'classify'])
         ->name('dataset.klasifikasi');
 
@@ -130,23 +151,28 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
 
             // Daftar dataset
-            Route::get('/', [PemetaanKewenanganController::class, 'index'])
-                ->name('index');
+            Route::get(
+                '/',
+                [PemetaanKewenanganController::class, 'index']
+            )->name('index');
 
             // Detail pemetaan satu dataset
-            Route::get('/{id}', [PemetaanKewenanganController::class, 'show'])
-                ->whereNumber('id')
-                ->name('show');
+            Route::get(
+                '/{id}',
+                [PemetaanKewenanganController::class, 'show']
+            )->whereNumber('id')->name('show');
 
             // Simpan pejabat khusus per dataset
-            Route::post('/{id}/pejabat', [PemetaanKewenanganController::class, 'simpanPejabat'])
-                ->whereNumber('id')
-                ->name('pejabat.simpan');
+            Route::post(
+                '/{id}/pejabat',
+                [PemetaanKewenanganController::class, 'simpanPejabat']
+            )->whereNumber('id')->name('pejabat.simpan');
 
             // Jalankan pemetaan otomatis
-            Route::post('/{id}/jalankan-otomatis', [PemetaanOtomatisController::class, 'jalankan'])
-                ->whereNumber('id')
-                ->name('jalankan-otomatis');
+            Route::post(
+                '/{id}/jalankan-otomatis',
+                [PemetaanOtomatisController::class, 'jalankan']
+            )->whereNumber('id')->name('jalankan-otomatis');
 
         });
 
